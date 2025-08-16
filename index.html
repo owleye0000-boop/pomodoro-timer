@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ポモドーロ">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>ポモドーロタイマー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            transition: background 0.5s ease;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .status {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .timer-wrapper {
+            position: relative;
+            margin: 20px auto;
+            width: 250px;
+            height: 250px;
+        }
+
+        .timer-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4em;
+            font-weight: bold;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.3);
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+        }
+
+        .progress-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 250px;
+            height: 250px;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+            width: 250px;
+            height: 250px;
+        }
+
+        .progress-ring-circle {
+            stroke: rgba(255, 255, 255, 0.3);
+            stroke-width: 8;
+            fill: none;
+        }
+
+        .progress-ring-circle-progress {
+            stroke: white;
+            stroke-width: 8;
+            fill: none;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .reset-btn {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        .settings-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 20px;
+            font-size: 0.9em;
+            margin-top: 15px;
+        }
+
+        .session-counter {
+            margin-top: 20px;
+            font-size: 1em;
+            opacity: 0.8;
+        }
+
+        .settings-panel {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .settings-panel.active {
+            display: block;
+        }
+
+        .time-setting {
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .time-setting label {
+            flex: 1;
+            text-align: left;
+            font-size: 1em;
+        }
+
+        .time-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .time-setting input[type="range"] {
+            width: 150px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            border-radius: 5px;
+        }
+
+        .time-setting input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 25px;
+            height: 25px;
+            background: white;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        .time-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .preset-buttons {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .preset-btn {
+            padding: 10px;
+            font-size: 0.9em;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .install-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            margin-top: 15px;
+            display: none;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+
+        @media (max-width: 380px) {
+            .timer-display {
+                font-size: 3.5em;
+            }
+            .timer-wrapper {
+                width: 220px;
+                height: 220px;
+            }
+            .progress-ring, .progress-ring svg {
+                width: 220px;
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ポモドーロタイマー</h1>
+        <div class="status" id="status">作業時間</div>
+        
+        <div class="timer-wrapper">
+            <div class="progress-ring">
+                <svg>
+                    <circle class="progress-ring-circle" cx="125" cy="125" r="110"/>
+                    <circle class="progress-ring-circle-progress" id="progress" cx="125" cy="125" r="110"/>
+                </svg>
+            </div>
+            <div class="timer-display" id="timer">25:00</div>
+        </div>
+        
+        <div class="controls">
+            <button id="startBtn" onclick="toggleTimer()">スタート</button>
+            <button class="reset-btn" onclick="resetTimer()">リセット</button>
+        </div>
+        
+        <button class="settings-btn" onclick="toggleSettings()">⚙️ 時間設定</button>
+        
+        <div class="settings-panel" id="settingsPanel">
+            <div class="time-setting">
+                <label>作業時間</label>
+                <div class="time-input-group">
+                    <input type="range" id="workTime" min="1" max="60" value="25" oninput="updateTimeDisplay('work')">
+                    <span class="time-value" id="workValue">25分</span>
+                </div>
+            </div>
+            
+            <div class="time-setting">
+                <label>休憩時間</label>
+                <div class="time-input-group">
+                    <input type="range" id="breakTime" min="1" max="30" value="5" oninput="updateTimeDisplay('break')">
+                    <span class="time-value" id="breakValue">5分</span>
+                </div>
+            </div>
+            
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="setPreset(25, 5)">通常 (25/5)</button>
+                <button class="preset-btn" onclick="setPreset(30, 10)">長め (30/10)</button>
+                <button class="preset-btn" onclick="setPreset(15, 3)">短め (15/3)</button>
+                <button class="preset-btn" onclick="setPreset(45, 15)">集中 (45/15)</button>
+            </div>
+        </div>
+        
+        <div class="session-counter">
+            完了セッション: <span id="sessionCount">0</span>
+        </div>
+        
+        <button class="install-btn" id="installBtn" onclick="installApp()">📱 アプリとしてインストール</button>
+    </div>
+
+    <script>
+        // タイマーの設定（秒単位）
+        let WORK_TIME = 25 * 60;
+        let BREAK_TIME = 5 * 60;
+        
+        let timeLeft = WORK_TIME;
+        let isRunning = false;
+        let isBreak = false;
+        let interval = null;
+        let sessionCount = 0;
+        let wakeLock = null;
+        
+        // 円形プログレスバーの設定
+        const circle = document.getElementById('progress');
+        const radius = 110;
+        const circumference = 2 * Math.PI * radius;
+        circle.style.strokeDasharray = circumference;
+        circle.style.strokeDashoffset = 0;
+        
+        // Wake Lock API（画面をスリープさせない）
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.log(`${err.name}, ${err.message}`);
+                }
+            }
+        }
+        
+        async function releaseWakeLock() {
+            if (wakeLock !== null) {
+                await wakeLock.release();
+                wakeLock = null;
+            }
+        }
+        
+        // 設定の保存と読み込み
+        function loadSettings() {
+            const savedWorkTime = localStorage.getItem('workTime');
+            const savedBreakTime = localStorage.getItem('breakTime');
+            const savedSessionCount = localStorage.getItem('sessionCount');
+            
+            if (savedWorkTime) {
+                WORK_TIME = parseInt(savedWorkTime) * 60;
+                document.getElementById('workTime').value = savedWorkTime;
+                document.getElementById('workValue').textContent = savedWorkTime + '分';
+            }
+            
+            if (savedBreakTime) {
+                BREAK_TIME = parseInt(savedBreakTime) * 60;
+                document.getElementById('breakTime').value = savedBreakTime;
+                document.getElementById('breakValue').textContent = savedBreakTime + '分';
+            }
+            
+            if (savedSessionCount) {
+                sessionCount = parseInt(savedSessionCount);
+                document.getElementById('sessionCount').textContent = sessionCount;
+            }
+            
+            if (!isBreak) {
+                timeLeft = WORK_TIME;
+                updateDisplay();
+            }
+        }
+        
+        function playSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = i === 2 ? 1000 : 800;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                }, i * 600);
+            }
+            
+            // バイブレーション（対応端末のみ）
+            if ('vibrate' in navigator) {
+                navigator.vibrate([200, 100, 200, 100, 200]);
+            }
+            
+            // 通知を送信
+            if (Notification.permission === 'granted') {
+                new Notification('ポモドーロタイマー', {
+                    body: isBreak ? '休憩時間が終了しました！' : '作業時間が終了しました！休憩しましょう！',
+                    icon: 'icon-192.png',
+                    badge: 'icon-192.png'
+                });
+            }
+        }
+        
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            const totalTime = isBreak ? BREAK_TIME : WORK_TIME;
+            const progress = (totalTime - timeLeft) / totalTime;
+            const offset = circumference - (progress * circumference);
+            circle.style.strokeDashoffset = offset;
+            
+            if (timeLeft <= 10 && timeLeft > 0) {
+                document.querySelector('.container').classList.add('pulse');
+            } else {
+                document.querySelector('.container').classList.remove('pulse');
+            }
+            
+            // タイトルにタイマーを表示
+            if (isRunning) {
+                document.title = `${minutes}:${seconds.toString().padStart(2, '0')} - ポモドーロタイマー`;
+            } else {
+                document.title = 'ポモドーロタイマー';
+            }
+        }
+        
+        async function toggleTimer() {
+            const btn = document.getElementById('startBtn');
+            
+            if (isRunning) {
+                clearInterval(interval);
+                btn.textContent = '再開';
+                isRunning = false;
+                await releaseWakeLock();
+            } else {
+                btn.textContent = '一時停止';
+                isRunning = true;
+                await requestWakeLock();
+                
+                interval = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(interval);
+                        playSound();
+                        
+                        if (!isBreak) {
+                            sessionCount++;
+                            document.getElementById('sessionCount').textContent = sessionCount;
+                            localStorage.setItem('sessionCount', sessionCount);
+                            isBreak = true;
+                            timeLeft = BREAK_TIME;
+                            document.getElementById('status').textContent = '休憩時間';
+                            document.body.style.background = 'linear-gradient(135deg, #43cea2 0%, #185a9d 100%)';
+                        } else {
+                            isBreak = false;
+                            timeLeft = WORK_TIME;
+                            document.getElementById('status').textContent = '作業時間';
+                            document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                        }
+                        
+                        updateDisplay();
+                        isRunning = false;
+                        btn.textContent = 'スタート';
+                        releaseWakeLock();
+                    }
+                }, 1000);
+            }
+        }
+        
+        function resetTimer() {
+            clearInterval(interval);
+            isRunning = false;
+            isBreak = false;
+            timeLeft = WORK_TIME;
+            document.getElementById('startBtn').textContent = 'スタート';
+            document.getElementById('status').textContent = '作業時間';
+            document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            updateDisplay();
+            document.querySelector('.container').classList.remove('pulse');
+            releaseWakeLock();
+        }
+        
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('active');
+        }
+        
+        function updateTimeDisplay(type) {
+            if (type === 'work') {
+                const value = document.getElementById('workTime').value;
+                document.getElementById('workValue').textContent = value + '分';
+                WORK_TIME = value * 60;
+                localStorage.setItem('workTime', value);
+                if (!isBreak && !isRunning) {
+                    timeLeft = WORK_TIME;
+                    updateDisplay();
+                }
+            } else {
+                const value = document.getElementById('breakTime').value;
+                document.getElementById('breakValue').textContent = value + '分';
+                BREAK_TIME = value * 60;
+                localStorage.setItem('breakTime', value);
+                if (isBreak && !isRunning) {
+                    timeLeft = BREAK_TIME;
+                    updateDisplay();
+                }
+            }
+        }
+        
+        function setPreset(work, breakTime) {
+            document.getElementById('workTime').value = work;
+            document.getElementById('breakTime').value = breakTime;
+            document.getElementById('workValue').textContent = work + '分';
+            document.getElementById('breakValue').textContent = breakTime + '分';
+            
+            WORK_TIME = work * 60;
+            BREAK_TIME = breakTime * 60;
+            
+            localStorage.setItem('workTime', work);
+            localStorage.setItem('breakTime', breakTime);
+            
+            if (!isRunning) {
+                if (!isBreak) {
+                    timeLeft = WORK_TIME;
+                } else {
+                    timeLeft = BREAK_TIME;
+                }
+                updateDisplay();
+            }
+        }
+        
+        // PWAインストール機能
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBtn').style.display = 'block';
+        });
+        
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('PWAがインストールされました');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+        
+        // Service Workerの登録
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker登録成功'))
+                    .catch(err => console.log('Service Worker登録失敗', err));
+            });
+        }
+        
+        // 通知の許可をリクエスト
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        
+        // 初期設定の読み込み
+        loadSettings();
+        updateDisplay();
+    </script>
+</body>
+</html>
